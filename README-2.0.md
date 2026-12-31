@@ -128,3 +128,17 @@ A 2.0-s munka ebben a munkakönyvtárban, helyi git-repóban, külön `2.0` bran
 van nyilvántartva; a GitHub-repó `main` ága érintetlen. A NAS-ról ehhez a
 repóhoz jelenleg nincs működő hitelesítési út (a `github_homelab` kulcs csak a
 homelab repóhoz használható), ezért a `2.0` branch pusholása külön lépés marad.
+
+## Gomb-állapot javítás (2026-12-31)
+
+- Gyökérok: a státuszlekérdező inline script a sablon `body` blokkjában volt,
+  a jQuery viszont csak az oldal végén töltődik be, ezért a script az első
+  feltételénél hangtalanul kilépett, és a gomb örökre szürke maradt.
+- Javítás: a script átkerült mindkét detail-sablon `js` blokkjába (a jQuery
+  után renderelődik), így a `/sendtoboox/status` lekérdezés minden
+  oldalletöltéskor lefut.
+- Új, látható állapotjelzés a gomb alatt (`#booxsend-status`): ellenőrzés /
+  „BOOX elérhető" / „A BOOX olvasó nem érhető el — ellenőrizd, be van-e
+  kapcsolva és fut-e a BooxDrop" — mobilon is olvasható, nem csak tooltip.
+- Élesítés előtti mentés: `boox-rollback-20261231-204547/` (a javítás előtti
+  2.0-s fájlokkal és visszaállítási leírással).

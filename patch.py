@@ -210,38 +210,56 @@ BUTTON_ANCHOR = """                        {% endif %}
                     {% endif %}
                     {% if entry.reader_list and current_user.role_viewer() %}"""
 
+JS_ANCHOR = "{% block js %}"
+
 BUTTON_JS = """                    <script>
                     (function () {
                         var btn = document.getElementById("booxsendbtn");
+                        if (!btn) { return; }
                         var group = document.getElementById("booxsend-group");
                         var sel = document.getElementById("booxsend-target");
-                        if (!btn || !window.jQuery) { return; }
-                        var $btn = window.jQuery(btn);
+                        var status = document.getElementById("booxsend-status");
                         var baseHref = btn.getAttribute("data-href");
+                        function setStatus(text, cls) {
+                            if (!status) { return; }
+                            status.textContent = text;
+                            status.className = "w-100 small " + cls;
+                        }
+                        function notReachable() {
+                            btn.title = "{{ _('BOOX reader is not reachable') }}";
+                            setStatus("{{ _('BOOX reader is not reachable - check that it is switched on and BooxDrop is running') }}", "text-danger");
+                        }
                         function applyTarget() {
                             var t = sel ? sel.value : "";
-                            $btn.data("href", t ? baseHref + "?target=" + encodeURIComponent(t) : baseHref);
+                            var href = t ? baseHref + "?target=" + encodeURIComponent(t) : baseHref;
+                            if (window.jQuery) { window.jQuery(btn).data("href", href); }
+                            btn.setAttribute("data-href", href);
                         }
                         if (sel) { sel.addEventListener("change", applyTarget); }
-                        $btn.on("click", function () {
-                            if (btn.disabled) { return; }
-                            btn.disabled = true;
-                            btn.setAttribute("data-boox-label", btn.innerHTML);
-                            btn.innerHTML = "<i class=\"bi bi-hourglass-split\"></i> {{ _('Sending…') }}";
-                        });
-                        window.jQuery(document).ajaxComplete(function () {
-                            var label = btn.getAttribute("data-boox-label");
-                            if (label) {
-                                btn.innerHTML = label;
-                                btn.removeAttribute("data-boox-label");
-                                btn.disabled = false;
-                            }
-                        });
+                        if (window.jQuery) {
+                            var $btn = window.jQuery(btn);
+                            $btn.on("click", function () {
+                                if (btn.disabled) { return; }
+                                btn.disabled = true;
+                                btn.setAttribute("data-boox-label", btn.innerHTML);
+                                btn.innerHTML = "<i class=\"bi bi-hourglass-split\"></i> {{ _('Sending…') }}";
+                                setStatus("{{ _('Sending…') }}", "text-muted");
+                            });
+                            window.jQuery(document).ajaxComplete(function () {
+                                var label = btn.getAttribute("data-boox-label");
+                                if (label) {
+                                    btn.innerHTML = label;
+                                    btn.removeAttribute("data-boox-label");
+                                    btn.disabled = false;
+                                }
+                            });
+                        }
                         fetch("{{ url_for('web.boox_status') }}", { credentials: "same-origin" })
                             .then(function (r) { return r.json(); })
                             .then(function (s) {
                                 if (!s.configured || !s.targets || s.targets.length === 0) {
                                     if (group) { group.style.display = "none"; }
+                                    if (status) { status.style.display = "none"; }
                                     return;
                                 }
                                 var okCount = 0;
@@ -264,11 +282,12 @@ BUTTON_JS = """                    <script>
                                     btn.classList.remove("btn-secondary");
                                     btn.classList.add("btn-primary");
                                     btn.title = "{{ _('Send to BOOX reader (BooxDrop)') }}";
+                                    setStatus("{{ _('BOOX reader is available') }}", "text-success");
                                 } else {
-                                    btn.title = "{{ _('BOOX reader is not reachable') }}";
+                                    notReachable();
                                 }
                             })
-                            .catch(function () { btn.title = "{{ _('BOOX reader is not reachable') }}"; });
+                            .catch(function () { notReachable(); });
                     })();
                     </script>"""
 
@@ -283,7 +302,7 @@ BUTTON_CALIBLUR = """                        {% endif %}
                         </button>
                         <select id="booxsend-target" class="form-select form-select-sm" style="display:none" aria-label="BOOX"></select>
                     </div>
-""" + BUTTON_JS + """
+                    <div id="booxsend-status" class="w-100 small text-muted" role="status" style="margin-top:2px">{{ _('Checking BOOX availability…') }}</div>
                     {% endif %}
                     {% if entry.reader_list and current_user.role_viewer() %}"""
 
@@ -298,7 +317,7 @@ BUTTON_STANDARD = """                        {% endif %}
                         </button>
                         <select id="booxsend-target" class="form-select form-select-sm" style="display:none" aria-label="BOOX"></select>
                     </div>
-""" + BUTTON_JS + """
+                    <div id="booxsend-status" class="w-100 small text-muted" role="status" style="margin-top:2px">{{ _('Checking BOOX availability…') }}</div>
                     {% endif %}
                     {% if entry.reader_list and current_user.role_viewer() %}"""
 
@@ -319,6 +338,9 @@ HU_STRINGS = [
     ("Book not found", "A könyv nem található"),
     ("No downloadable format found", "Nem található letölthető formátum"),
     ("Book file not found on disk", "A könyvfájl nem található a lemezen"),
+    ("BOOX reader is available", "A BOOX olvasó elérhető"),
+    ("BOOX reader is not reachable - check that it is switched on and BooxDrop is running",
+     "A BOOX olvasó nem érhető el — ellenőrizd, be van-e kapcsolva és fut-e a BooxDrop"),
 ]
 
 
@@ -363,9 +385,12 @@ def patch_button(app, theme, block):
         fail(theme + " detail.html regi (1.x) BOOX patch-et tartalmaz; pristine forras kell")
     if content.count(BUTTON_ANCHOR) != 1:
         fail(theme + " detail.html: a gomb-horgony nem egyertelmu")
+    if content.count(JS_ANCHOR) != 1:
+        fail(theme + " detail.html: a js-horgony nem egyertelmu")
     content = content.replace(BUTTON_ANCHOR, block)
+    content = content.replace(JS_ANCHOR, JS_ANCHOR + "\n" + BUTTON_JS)
     write_file(path, content)
-    print("PATCH OK: " + path + " (BOOX gomb, v2.0)")
+    print("PATCH OK: " + path + " (BOOX gomb + js-blokk script, v2.0)")
 
 
 def patch_translations(app):
