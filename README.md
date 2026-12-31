@@ -118,4 +118,12 @@ Bug reports and pull requests are welcome.
 
 ## License
 
-MIT — see `LICENSE`.
+This project's own code (`patch.py`, the examples and this documentation)
+is MIT-licensed — see `LICENSE`.
+
+The files in `patched/` are modified files from Calibre-Web and remain
+under the **GNU General Public License v3** — see `LICENSE-GPL-3.0.txt`
+and `patched/NOTICE.md`. Their original copyright notices are unchanged.
+
+This project is not affiliated with the Calibre-Web project or with BOOX;
+the names are used only to describe what the patch works with.
