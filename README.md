@@ -77,7 +77,7 @@ Calibre-Web update cannot silently break the feature.
 
 | Variable | Meaning |
 |---|---|
-| `BOOXDROP_URL` | Single target, e.g. `http://192.168.1.50:8085` (your reader's address). |
+| `BOOXDROP_URL` | Single target, e.g. `http://<boox-ip>:8085` (your reader's address). |
 | `BOOXDROP_TARGETS` | Several named targets: `Living room=http://…:8085;Bedroom=http://…:8085` (separated by `;`). Takes precedence over `BOOXDROP_URL`. |
 
 There is **no built-in default address**: with neither variable set, the button
