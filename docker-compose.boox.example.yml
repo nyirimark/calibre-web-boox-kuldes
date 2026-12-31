@@ -1,0 +1,18 @@
+# docker-compose.boox.example.yml
+# Részlet a calibre-web szolgáltatáshoz: a "Küldés BOOX-ra" funkció (2.0)
+# bind-mountos telepítéséhez. A patch-elt fájlokat a patch.py állítja elő
+# a gyári image pristine forrásaiból (lásd README-2.0.md).
+services:
+  calibre-web:
+    image: lscr.io/linuxserver/calibre-web:nightly
+    environment:
+      # Egyetlen BOOX cél (BooxDrop). IP helyett a saját eszközöd címe kerüljön ide.
+      - BOOXDROP_URL=http://<boox-eszkoz-ip>:8085
+      # Több nevesített cél esetén ehelyett:
+      # - BOOXDROP_TARGETS=Olvasó1=http://<ip1>:8085;Olvasó2=http://<ip2>:8085
+    volumes:
+      - ./plugins/boox/web.py:/app/calibre-web/cps/web.py:ro
+      - ./plugins/boox/detail-caliblur.html:/app/calibre-web/cps/themes/caliblur/templates/detail.html:ro
+      - ./plugins/boox/detail-standard.html:/app/calibre-web/cps/themes/standard/templates/detail.html:ro
+      # Opcionális: a patch által fordított magyar messages.mo aktiválása
+      # - ./plugins/boox-2.0-munka/patched/translations/hu/LC_MESSAGES/messages.mo:/app/calibre-web/cps/translations/hu/LC_MESSAGES/messages.mo:ro
