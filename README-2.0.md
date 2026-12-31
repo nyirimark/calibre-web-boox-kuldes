@@ -142,3 +142,10 @@ homelab repóhoz használható), ezért a `2.0` branch pusholása külön lépé
   kapcsolva és fut-e a BooxDrop" — mobilon is olvasható, nem csak tooltip.
 - Élesítés előtti mentés: `boox-rollback-20261231-204547/` (a javítás előtti
   2.0-s fájlokkal és visszaállítási leírással).
+
+
+## 2.0 javitas (2026-12-31 este)
+
+- Az oldalletolteskori allapotproba (es a /sendtoboox/status vegpont) kivezetve: a gomb normal, kattinthato allapotban jelenik meg; az eszkoz elerhetoseget a kuldes ellenorzi, feltoltes elott, es elerhetetlen eszkoznel rovid okkal leall.
+- Kuldesi visszajelzes: zold pipa-ikon sikerre, piros ikon hibara, az ok a gomb tooltipjeben (a szerver uzenete).
+- Hibajavitas: a korabbi statusz-script szintaxishibaja (menekites nelkuli idezojel egy JS-sztringben) az egesz scriptblokkot letiltotta, ezert ragadt a felulet az elerhetoseg-ellenorzes allapotaban. Az ikoncesere most className-alapu, beagyazott HTML-sztring nelkul, es a renderelt scriptre JS-szintaxis-kapu (node --check) fut elesites elott.

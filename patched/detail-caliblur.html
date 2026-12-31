@@ -140,12 +140,11 @@
                     <!-- BOOX-SEND PATCH v2.0 -->
                     <div class="btn-group" role="group" id="booxsend-group">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button id="booxsendbtn" type="button" class="btn btn-secondary sendbtn-form" data-href="{{ url_for('web.send_to_boox', book_id=entry.id) }}" disabled title="{{ _('Checking BOOX availability…') }}">
+                        <button id="booxsendbtn" type="button" class="btn btn-secondary sendbtn-form" data-href="{{ url_for('web.send_to_boox', book_id=entry.id) }}" title="{{ _('Send to BOOX reader (BooxDrop)') }}">
                             <i class="bi bi-tablet"></i> {{ _('Send to BOOX') }}
                         </button>
                         <select id="booxsend-target" class="form-select form-select-sm" style="display:none" aria-label="BOOX"></select>
                     </div>
-                    <div id="booxsend-status" class="w-100 small text-muted" role="status" style="margin-top:2px">{{ _('Checking BOOX availability…') }}</div>
                     {% endif %}
                     {% if entry.reader_list and current_user.role_viewer() %}
                         <div class="btn-group readBtn" role="group">
@@ -351,19 +350,8 @@
                     (function () {
                         var btn = document.getElementById("booxsendbtn");
                         if (!btn) { return; }
-                        var group = document.getElementById("booxsend-group");
                         var sel = document.getElementById("booxsend-target");
-                        var status = document.getElementById("booxsend-status");
                         var baseHref = btn.getAttribute("data-href");
-                        function setStatus(text, cls) {
-                            if (!status) { return; }
-                            status.textContent = text;
-                            status.className = "w-100 small " + cls;
-                        }
-                        function notReachable() {
-                            btn.title = "{{ _('BOOX reader is not reachable') }}";
-                            setStatus("{{ _('BOOX reader is not reachable - check that it is switched on and BooxDrop is running') }}", "text-danger");
-                        }
                         function applyTarget() {
                             var t = sel ? sel.value : "";
                             var href = t ? baseHref + "?target=" + encodeURIComponent(t) : baseHref;
@@ -371,58 +359,39 @@
                             btn.setAttribute("data-href", href);
                         }
                         if (sel) { sel.addEventListener("change", applyTarget); }
-                        if (window.jQuery) {
-                            var $btn = window.jQuery(btn);
-                            $btn.on("click", function () {
-                                if (btn.disabled) { return; }
-                                btn.disabled = true;
-                                btn.setAttribute("data-boox-label", btn.innerHTML);
-                                btn.innerHTML = "<i class="bi bi-hourglass-split"></i> {{ _('Sending…') }}";
-                                setStatus("{{ _('Sending…') }}", "text-muted");
-                            });
-                            window.jQuery(document).ajaxComplete(function () {
-                                var label = btn.getAttribute("data-boox-label");
-                                if (label) {
-                                    btn.innerHTML = label;
-                                    btn.removeAttribute("data-boox-label");
-                                    btn.disabled = false;
-                                }
-                            });
+                        if (!window.jQuery) { return; }
+                        var icon = btn.querySelector("i, span");
+                        var defaultTitle = btn.title;
+                        function setIcon(cls, color) {
+                            if (!icon) { return; }
+                            icon.className = cls;
+                            icon.style.color = color || "";
                         }
-                        fetch("{{ url_for('web.boox_status') }}", { credentials: "same-origin" })
-                            .then(function (r) { return r.json(); })
-                            .then(function (s) {
-                                if (!s.configured || !s.targets || s.targets.length === 0) {
-                                    if (group) { group.style.display = "none"; }
-                                    if (status) { status.style.display = "none"; }
-                                    return;
+                        window.jQuery(document).ajaxSend(function (event, xhr, settings) {
+                            if (!settings.url || settings.url.indexOf("/sendtoboox/") === -1) { return; }
+                            btn.disabled = true;
+                            setIcon("bi bi-hourglass-split", "");
+                            btn.title = "{{ _('Sending…') }}";
+                        });
+                        window.jQuery(document).ajaxComplete(function (event, xhr, settings) {
+                            if (!settings.url || settings.url.indexOf("/sendtoboox/") === -1) { return; }
+                            btn.disabled = false;
+                            var ok = false;
+                            var msg = "";
+                            try {
+                                var data = JSON.parse(xhr.responseText);
+                                if (data && data.length) {
+                                    msg = data[0].message || "";
+                                    ok = (data[0].type === "success");
                                 }
-                                var okCount = 0;
-                                s.targets.forEach(function (t) { if (t.ok) { okCount++; } });
-                                if (sel && s.targets.length > 1) {
-                                    sel.style.display = "";
-                                    s.targets.forEach(function (t) {
-                                        var o = document.createElement("option");
-                                        o.value = t.name;
-                                        o.textContent = t.name;
-                                        if (!t.ok) { o.disabled = true; }
-                                        sel.appendChild(o);
-                                    });
-                                    var firstOk = s.targets.filter(function (t) { return t.ok; })[0];
-                                    if (firstOk) { sel.value = firstOk.name; }
-                                    applyTarget();
-                                }
-                                if (okCount > 0) {
-                                    btn.disabled = false;
-                                    btn.classList.remove("btn-secondary");
-                                    btn.classList.add("btn-primary");
-                                    btn.title = "{{ _('Send to BOOX reader (BooxDrop)') }}";
-                                    setStatus("{{ _('BOOX reader is available') }}", "text-success");
-                                } else {
-                                    notReachable();
-                                }
-                            })
-                            .catch(function () { notReachable(); });
+                            } catch (e) { msg = ""; }
+                            if (ok) {
+                                setIcon("bi bi-check-circle-fill", "#28a745");
+                            } else {
+                                setIcon("bi bi-x-circle-fill", "#dc3545");
+                            }
+                            btn.title = msg || defaultTitle;
+                        });
                     })();
                     </script>
 <script type="text/template" id="template-shelf-add">

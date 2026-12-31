@@ -1389,18 +1389,6 @@ def _boox_free_bytes(info):
     return max(total - used, 0)
 
 
-@web.route("/sendtoboox/status", methods=["GET"])
-@login_required_if_no_ano
-@download_required
-def boox_status():
-    targets = _boox_targets()
-    return make_response(jsonify({
-        "configured": bool(targets),
-        "targets": [{"name": name, "ok": _boox_device(url) is not None}
-                    for name, url in targets],
-    }))
-
-
 @web.route("/sendtoboox/<int:book_id>", methods=["POST"])
 @login_required_if_no_ano
 @download_required
@@ -1420,6 +1408,12 @@ def send_to_boox(book_id):
             if name == wanted:
                 target_name, booxdrop_url = name, url
                 break
+
+    device_info = _boox_device(booxdrop_url)
+    if device_info is None:
+        _boox_log.error("BOOX kuldes: az eszkoz nem erheto el (cel=%s)", target_name)
+        return make_response(jsonify([{"type": "danger",
+                                        "message": _("BOOX reader is not reachable - check that it is switched on and BooxDrop is running.")}]))
 
     book = calibre_db.get_filtered_book(book_id)
     if not book:
@@ -1454,7 +1448,7 @@ def send_to_boox(book_id):
         return make_response(jsonify([{"type": "danger",
                                        "message": _("Book file not found on disk")}]))
 
-    free = _boox_free_bytes(_boox_device(booxdrop_url))
+    free = _boox_free_bytes(device_info)
     if free is not None and file_size > free:
         _boox_log.error("BOOX kuldes: nincs eleg hely az eszkozon "
                         "(fajl=%d bajt, szabad=%d bajt, cel=%s)",
