@@ -7,6 +7,8 @@ no modified Calibre-Web image.
 
 Tested with: **Calibre-Web 0.6.28** (nightly `c9b2e58`), themes **caliblur** and **standard**.
 
+[![Buy Me a Coffee at ko-fi.com](https://storage.ko-fi.com/cdn/kofi6.png?v=6)](https://ko-fi.com/M4I02DIZ5C)
+
 ## Features
 
 - Button on the book detail page, shown only to users with download permission
