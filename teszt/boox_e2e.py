@@ -1,5 +1,6 @@
 import http.cookiejar
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -11,7 +12,7 @@ BOOX = sys.argv[1].rstrip("/")
 
 
 def read_creds():
-    raw = open("/home/nymark/.wally-calibre", encoding="utf-8").read().strip()
+    raw = open(os.environ.get("CW_CREDS_FILE", os.path.expanduser("~/.wally-calibre")), encoding="utf-8").read().strip()
     try:
         d = json.loads(raw)
         if isinstance(d, dict):
